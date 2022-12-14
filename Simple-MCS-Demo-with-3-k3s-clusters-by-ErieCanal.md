@@ -231,3 +231,132 @@ curl-5765c9666d-jskpm   2/2     Running   0          47s
 ~~~
 
 We can see there are two containers running in the `curl` pod, one is `curl`, the other is pipy sidecar proxy injected by osm-edge.
+
+# Step 6 : Install services on cluster-2 and cluster-3
+
+In this demo, the service will be consumed by `curl` is a simple helloworld REST service. It's a pipy process in pod. We install it onto both cluster-2 and cluster-3 to demonstrate a `MCS` service spanned over these two clusters. Let's make it.
+
+On cluster-2:
+~~~bash
+root@caishu-test2:~# kubectl create namespace pipy
+namespace/pipy created
+root@caishu-test2:~# kubectl apply -n pipy -f https://raw.githubusercontent.com/cybwan/osm-edge-start-demo/main/demo/multi-cluster/pipy-ok-c2.pipy.yaml
+deployment.apps/pipy-ok-c2 created
+service/pipy-ok created
+service/pipy-ok-c2 created
+root@caishu-test2:~# kubectl get pods -o wide -n pipy
+NAME                          READY   STATUS    RESTARTS   AGE    IP          NODE           NOMINATED NODE   READINESS GATES
+pipy-ok-c2-58b5cbc9d4-22zl4   1/1     Running   0          2m2s   10.42.0.9   caishu-test2   <none>           <none>
+root@caishu-test2:~# curl -i http://10.42.0.9:8080/c2/pipy
+HTTP/1.1 200 OK
+content-length: 24
+connection: keep-alive
+
+Hi, I am from Cluster2 !
+root@caishu-test2:~# kubectl get svc -n pipy
+NAME         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+pipy-ok      ClusterIP   10.43.45.71    <none>        8080/TCP   5m10s
+pipy-ok-c2   ClusterIP   10.43.164.61   <none>        8080/TCP   5m10s
+~~~ 
+
+On cluster-3:
+~~~bash
+root@caishu-test3:~# kubectl create namespace pipy
+namespace/pipy created
+root@caishu-test3:~# kubectl apply -n pipy -f https://raw.githubusercontent.com/cybwan/osm-edge-start-demo/main/demo/multi-cluster/pipy-ok-c3.pipy.yaml
+deployment.apps/pipy-ok-c3 created
+service/pipy-ok created
+service/pipy-ok-c3 created
+root@caishu-test3:~# kubectl get pods -o wide -n pipy
+NAME                         READY   STATUS    RESTARTS   AGE     IP           NODE           NOMINATED NODE   READINESS GATES
+pipy-ok-c3-f8d7f5584-mpwwv   1/1     Running   0          2m59s   10.42.0.18   caishu-test3   <none>           <none>
+root@caishu-test3:~# curl -i http://10.42.0.18:8080/c3/pipy
+HTTP/1.1 200 OK
+content-length: 24
+connection: keep-alive
+
+Hi, I am from Cluster3 !
+root@caishu-test3:~# kubectl get svc -n pipy
+NAME         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+pipy-ok      ClusterIP   10.43.64.252   <none>        8080/TCP   5m44s
+pipy-ok-c3   ClusterIP   10.43.34.193   <none>        8080/TCP   5m44s
+~~~
+
+We can see service `pipy-ok` and `pipy-ok-c2` on cluster-2, they are both backed by the same pod `pipy-ok-c2-58b5cbc9d4-22zl4`. When we directly access the pod port 8080, it returns `Hi, I am from Cluster2 !`. And service `pipy-ok` and `pipy-ok-c3` on cluster-3, they are backed by the same pod `pipy-ok-c3-f8d7f5584-mpwwv`. It returns `Hi, I am from Cluster3 !`.
+
+# Step 7 : Export service on cluster-2 and cluster-3
+
+MCS introduced a new concept `ServiceExport`, it's implemented in ErieCanal as CRD. When we create a `ServiceExport`, ErieCanal first create CRD on local cluster, then create corresponding `ServiceImport` on other clusters.
+
+Create `ServiceExport` on cluster-2:
+
+~~~bash
+root@caishu-test2:~# cat <<EOF | kubectl apply -f -
+apiVersion: flomesh.io/v1alpha1
+kind: ServiceExport
+metadata:
+  namespace: pipy
+  name: pipy-ok
+spec:
+  serviceAccountName: "*"
+  rules:
+    - portNumber: 8080
+      path: "/c2/ok"
+      pathType: Prefix
+---
+apiVersion: flomesh.io/v1alpha1
+kind: ServiceExport
+metadata:
+  namespace: pipy
+  name: pipy-ok-c2
+spec:
+  serviceAccountName: "*"
+  rules:
+    - portNumber: 8080
+      path: "/c2/ok-c2"
+      pathType: Prefix
+EOF
+serviceexport.flomesh.io/pipy-ok created
+serviceexport.flomesh.io/pipy-ok-c2 created
+root@caishu-test2:~# 
+root@caishu-test2:~# kubectl get serviceexport -A
+NAMESPACE   NAME         AGE
+pipy        pipy-ok      25s
+pipy        pipy-ok-c2   25s
+~~~
+
+Create `ServiceExport` on cluster-3:
+
+~~~bash
+root@caishu-test3:~# cat <<EOF | kubectl apply -f -
+apiVersion: flomesh.io/v1alpha1
+kind: ServiceExport
+metadata:
+  namespace: pipy
+  name: pipy-ok
+spec:
+  serviceAccountName: "*"
+  rules:
+    - portNumber: 8080
+      path: "/c3/ok"
+      pathType: Prefix
+---
+apiVersion: flomesh.io/v1alpha1
+kind: ServiceExport
+metadata:
+  namespace: pipy
+  name: pipy-ok-c3
+spec:
+  serviceAccountName: "*"
+  rules:
+    - portNumber: 8080
+      path: "/c3/ok-c3"
+      pathType: Prefix
+EOF
+serviceexport.flomesh.io/pipy-ok created
+serviceexport.flomesh.io/pipy-ok-c3 created
+root@caishu-test3:~# kubectl get serviceexport -A
+NAMESPACE   NAME         AGE
+pipy        pipy-ok      50s
+pipy        pipy-ok-c3   50s
+~~~
