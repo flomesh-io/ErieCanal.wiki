@@ -1,4 +1,4 @@
-Here is the steps on how to setup a 3 k3s clusters demo. It's the demo used for OSM community call Dec 13.
+Here is the steps on how to setup a 3 k3s clusters demo. It's the demo used for OSM community call Dec 13. Here is the slides : [OSM MCS Demo by ErieCanal Slides](https://docs.google.com/presentation/d/1LrhrtI4Avb5EOvlYeNH3CfwTzrZ2GOir/edit#slide=id.p6)
 
 # Step 1 : Prepare 3 k3s clusters
 
@@ -133,3 +133,9 @@ cluster1   default   default   default   10.0.0.7       80             True     
 cluster3   default   default   default   10.0.0.9       80             True      5m8s          5m8s
 cluster2   default   default   default   10.0.0.8       80             True      5s            5s
 ~~~
+
+# Step 4 : Install osm-edge
+
+osm-edge(https://github.com/flomesh-io/osm-edge) is a down stream project of osm(https://github.com/openservicemesh/osm), it's use pipy(https://github.com/flomesh-io/pipy) as sidecar proxy instead of Envoy proxy. 
+
+In this MCS demo, osm-edge provides east-west traffic management. osm-edge intercept service-consumer's outbound traffic and route it to local service, or service in other clusters. 
