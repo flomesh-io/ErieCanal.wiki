@@ -43,6 +43,8 @@ NAME           STATUS   ROLES                  AGE   VERSION
 caishu-test3   Ready    control-plane,master   24m   v1.25.4+k3s1
 ~~~
 
+Pay attention here : we need to run these on all three Azure VMs.
+
 # Step 2 : Install ErieCanal to the 3 clusters
 
 Follow instructions from ErieCanal readme(https://github.com/flomesh-io/ErieCanal#installing-the-chart), do helm install on all three clusters:
