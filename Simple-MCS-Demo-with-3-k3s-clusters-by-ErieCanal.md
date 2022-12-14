@@ -360,3 +360,159 @@ NAMESPACE   NAME         AGE
 pipy        pipy-ok      50s
 pipy        pipy-ok-c3   50s
 ~~~
+
+# Step 8 : Check `ServiceImport`
+
+`ServiceImport` is another concept introduced by MCS KEP1645 ( https://github.com/kubernetes/enhancements/tree/master/keps/sig-multicluster/1645-multi-cluster-services-api#terminology ). It's CRD in ErieCanal. In step #7, when we create `ServiceExport`, EireCanal automatically create corresponding `ServiceImport` on all three k3s clusters. It will also create corresponding `Ingress` on cluster-2 and cluster-3, as these two clusters are providing service in `ClusterSet` level.
+
+Check cluster-1:
+~~~bash
+root@caishu-test1:~# kubectl get serviceimport -A
+NAMESPACE   NAME         AGE
+pipy        pipy-ok-c3   6m
+pipy        pipy-ok      6m
+pipy        pipy-ok-c2   101s
+~~~
+
+Pay attention here, as both cluster-2 and cluster-3 export the same name 'pipy' service, so there is only one `ServiceImport` named 'pipy'.
+
+Check on cluster-2:
+
+~~~bash
+root@caishu-test2:~# kubectl get serviceexport -A
+NAMESPACE   NAME         AGE
+pipy        pipy-ok      25s
+pipy        pipy-ok-c2   25s
+root@caishu-test2:~# kubectl get serviceimport -A
+NAMESPACE   NAME         AGE
+pipy        pipy-ok-c3   5m30s
+pipy        pipy-ok      5m30s
+root@caishu-test2:~# kubectl get ingress -A
+NAMESPACE    NAME                    CLASS   HOSTS   ADDRESS   PORTS   AGE
+erie-canal   pipy-repo               pipy    *                 80      6h4m
+pipy         svcexp-ing-pipy-ok      pipy    *                 80      8m1s
+pipy         svcexp-ing-pipy-ok-c2   pipy    *                 80      8m1s
+root@caishu-test2:~# kubectl describe ingress svcexp-ing-pipy-ok -n pipy
+Name:             svcexp-ing-pipy-ok
+Labels:           <none>
+Namespace:        pipy
+Address:          
+Ingress Class:    pipy
+Default backend:  <default>
+Rules:
+  Host        Path  Backends
+  ----        ----  --------
+  *           
+              /c2/ok   pipy-ok:8080 (10.42.0.9:8080)
+Annotations:  pipy.ingress.kubernetes.io/lb-type: RoundRobinLoadBalancer
+Events:       <none>
+root@caishu-test2:~# kubectl describe ingress svcexp-ing-pipy-ok-c2 -n pipy
+Name:             svcexp-ing-pipy-ok-c2
+Labels:           <none>
+Namespace:        pipy
+Address:          
+Ingress Class:    pipy
+Default backend:  <default>
+Rules:
+  Host        Path  Backends
+  ----        ----  --------
+  *           
+              /c2/ok-c2   pipy-ok-c2:8080 (10.42.0.9:8080)
+Annotations:  pipy.ingress.kubernetes.io/lb-type: RoundRobinLoadBalancer
+Events:       <none>
+~~~
+
+Check on cluster-3:
+
+~~~bash
+root@caishu-test3:~# kubectl get serviceexport -A
+NAMESPACE   NAME         AGE
+pipy        pipy-ok      50s
+pipy        pipy-ok-c3   50s
+root@caishu-test3:~# kubectl get serviceimport -A
+NAMESPACE   NAME         AGE
+pipy        pipy-ok      83s
+pipy        pipy-ok-c2   83s
+root@caishu-test3:~# kubectl get ingress -A
+NAMESPACE    NAME                    CLASS   HOSTS   ADDRESS   PORTS   AGE
+erie-canal   pipy-repo               pipy    *                 80      4h37m
+pipy         svcexp-ing-pipy-ok      pipy    *                 80      14m
+pipy         svcexp-ing-pipy-ok-c3   pipy    *                 80      14m
+root@caishu-test3:~# kubectl describe ingress svcexp-ing-pipy-ok -n pipy
+Name:             svcexp-ing-pipy-ok
+Labels:           <none>
+Namespace:        pipy
+Address:          
+Ingress Class:    pipy
+Default backend:  <default>
+Rules:
+  Host        Path  Backends
+  ----        ----  --------
+  *           
+              /c3/ok   pipy-ok:8080 (10.42.0.18:8080)
+Annotations:  pipy.ingress.kubernetes.io/lb-type: RoundRobinLoadBalancer
+Events:       <none>
+root@caishu-test3:~# kubectl describe ingress svcexp-ing-pipy-ok-c3 -n pipy
+Name:             svcexp-ing-pipy-ok-c3
+Labels:           <none>
+Namespace:        pipy
+Address:          
+Ingress Class:    pipy
+Default backend:  <default>
+Rules:
+  Host        Path  Backends
+  ----        ----  --------
+  *           
+              /c3/ok-c3   pipy-ok-c3:8080 (10.42.0.18:8080)
+Annotations:  pipy.ingress.kubernetes.io/lb-type: RoundRobinLoadBalancer
+Events:       <none>
+~~~ 
+
+# Step 9 : Create GTP(GlobalTrafficPolicy) on cluster-1
+
+When the `curl` service trying to access 'pipy' MCS provided by cluster-2 and cluster-3, ErieCanal need to know how to route the request to cluster-2 and cluster-3. This called `GTP`(GlobalTrafficPoliy), it's CRD in ErieCanal. In this demo, we will use `ActiveActive` mode which means traffic will be round robin load balanced to cluster-2 and cluster-3. Let's create the GTP on cluster-1 and check it:
+
+~~~bash
+root@caishu-test1:~# cat <<EOF | kubectl apply -f -
+apiVersion: flomesh.io/v1alpha1
+kind: GlobalTrafficPolicy
+metadata:
+  namespace: pipy
+  name: pipy-ok
+spec:
+  lbType: ActiveActive
+EOF
+globaltrafficpolicy.flomesh.io/pipy-ok created
+root@caishu-test1:~# kubectl get globaltrafficpolicies -A
+NAMESPACE   NAME      AGE
+pipy        pipy-ok   107s
+root@caishu-test1:~# kubectl describe globaltrafficpolicies pipy-ok -n pipy
+Name:         pipy-ok
+Namespace:    pipy
+Labels:       <none>
+Annotations:  <none>
+API Version:  flomesh.io/v1alpha1
+Kind:         GlobalTrafficPolicy
+Metadata:
+  Creation Timestamp:  2022-12-14T13:03:44Z
+  Generation:          1
+  Managed Fields:
+    API Version:  flomesh.io/v1alpha1
+    Fields Type:  FieldsV1
+    fieldsV1:
+      f:metadata:
+        f:annotations:
+          .:
+          f:kubectl.kubernetes.io/last-applied-configuration:
+      f:spec:
+        .:
+        f:lbType:
+    Manager:         kubectl-client-side-apply
+    Operation:       Update
+    Time:            2022-12-14T13:03:44Z
+  Resource Version:  19143
+  UID:               e2f61df3-cce4-4bcf-85f5-2d3d9548d554
+Spec:
+  Lb Type:  ActiveActive
+Events:     <none>
+~~~
