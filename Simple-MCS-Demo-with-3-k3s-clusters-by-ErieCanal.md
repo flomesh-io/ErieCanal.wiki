@@ -139,3 +139,95 @@ cluster2   default   default   default   10.0.0.8       80             True     
 osm-edge(https://github.com/flomesh-io/osm-edge) is a down stream project of osm(https://github.com/openservicemesh/osm), it's use pipy(https://github.com/flomesh-io/pipy) as sidecar proxy instead of Envoy proxy. 
 
 In this MCS demo, osm-edge provides east-west traffic management. osm-edge intercept service-consumer's outbound traffic and route it to local service, or service in other clusters. 
+
+Download osm-edge from osm-edge release page :
+
+~~~bash
+root@caishu-test1:~# wget https://github.com/flomesh-io/osm-edge/releases/download/v1.3.0-beta.3/osm-edge-v1.3.0-beta.3-linux-amd64.tar.gz
+--2022-12-14 09:25:57--  https://github.com/flomesh-io/osm-edge/releases/download/v1.3.0-beta.3/osm-edge-v1.3.0-beta.3-linux-amd64.tar.gz
+Resolving github.com (github.com)... 20.205.243.166
+Connecting to github.com (github.com)|20.205.243.166|:443... connected.
+HTTP request sent, awaiting response... 302 Found
+Location: https://objects.githubusercontent.com/github-production-release-asset-2e65be/495229354/97482d2a-9ae0-43a2-a971-75a165c7ee49?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAIWNJYAX4CSVEH53A%2F20221214%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20221214T092557Z&X-Amz-Expires=300&X-Amz-Signature=86a04d6b9a8a31cbdda376893c1a8c37efb0fbee57393c81bd15f46cc086bca6&X-Amz-SignedHeaders=host&actor_id=0&key_id=0&repo_id=495229354&response-content-disposition=attachment%3B%20filename%3Dosm-edge-v1.3.0-beta.3-linux-amd64.tar.gz&response-content-type=application%2Foctet-stream [following]
+--2022-12-14 09:25:58--  https://objects.githubusercontent.com/github-production-release-asset-2e65be/495229354/97482d2a-9ae0-43a2-a971-75a165c7ee49?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAIWNJYAX4CSVEH53A%2F20221214%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20221214T092557Z&X-Amz-Expires=300&X-Amz-Signature=86a04d6b9a8a31cbdda376893c1a8c37efb0fbee57393c81bd15f46cc086bca6&X-Amz-SignedHeaders=host&actor_id=0&key_id=0&repo_id=495229354&response-content-disposition=attachment%3B%20filename%3Dosm-edge-v1.3.0-beta.3-linux-amd64.tar.gz&response-content-type=application%2Foctet-stream
+Resolving objects.githubusercontent.com (objects.githubusercontent.com)... 185.199.108.133, 185.199.109.133, 185.199.110.133, ...
+Connecting to objects.githubusercontent.com (objects.githubusercontent.com)|185.199.108.133|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 20169543 (19M) [application/octet-stream]
+Saving to: ‘osm-edge-v1.3.0-beta.3-linux-amd64.tar.gz’
+
+osm-edge-v1.3.0-beta.3-linux-amd64.tar.gz 100%[=====================================================================================>]  19.23M  3.68MB/s    in 9.0s    
+
+2022-12-14 09:26:08 (2.14 MB/s) - ‘osm-edge-v1.3.0-beta.3-linux-amd64.tar.gz’ saved [20169543/20169543]
+
+root@caishu-test1:~# tar xzvf osm-edge-v1.3.0-beta.3-linux-amd64.tar.gz 
+linux-amd64/
+linux-amd64/osm
+linux-amd64/LICENSE
+linux-amd64/README.md
+root@caishu-test1:~# cp linux-amd64/osm /usr/local/bin/
+root@caishu-test1:~# osm version
+CLI Version: version.Info{Version:"v1.3.0-beta.3", GitCommit:"aaac88b1692cd643940817bdfc7c8bff9a58776c", BuildDate:"2022-12-14-00:45"}
+Unable to find OSM control plane in the cluster
+~~~
+
+Then run `osm install` like this :
+
+~~~bash
+root@caishu-test1:~# export osm_namespace=osm-system
+export osm_mesh_name=osm
+root@caishu-test1:~# dns_svc_ip="$(kubectl get svc -n kube-system -l k8s-app=kube-dns -o jsonpath='{.items[0].spec.clusterIP}')"
+root@caishu-test1:~# echo $dns_svc_ip
+10.43.0.10
+root@caishu-test1:~# echo $dns_svc_ip
+10.43.0.10
+root@caishu-test1:~# osm install \
+    --mesh-name "$osm_mesh_name" \
+    --osm-namespace "$osm_namespace" \
+    --set=osm.certificateProvider.kind=tresor \
+    --set=osm.image.registry=flomesh \
+    --set=osm.image.tag=1.3.0-beta.3 \
+    --set=osm.image.pullPolicy=Always \
+    --set=osm.sidecarLogLevel=error \
+    --set=osm.controllerLogLevel=warn \
+    --timeout=900s \
+    --set=osm.localDNSProxy.enable=true \
+    --set=osm.localDNSProxy.primaryUpstreamDNSServerIPAddr="${dns_svc_ip}"
+osm-preinstall[osm-preinstall-qqwrs] Done
+osm-bootstrap[osm-bootstrap-5596d69dc4-k5npg] Done
+osm-controller[osm-controller-96785fd87-789jk] Done
+osm-injector[osm-injector-84cb55d5b5-rkzh9] Done
+OSM installed successfully in namespace [osm-system] with mesh name [osm]
+~~~
+
+Check osm running status:
+
+~~~bash
+root@caishu-test1:~# kubectl get pods -n osm-system
+NAME                             READY   STATUS    RESTARTS   AGE
+osm-bootstrap-5596d69dc4-k5npg   1/1     Running   0          2m47s
+osm-controller-96785fd87-789jk   2/2     Running   0          2m47s
+osm-injector-84cb55d5b5-rkzh9    1/1     Running   0          2m47s
+~~~
+
+Pay attention here: we install osm-edge to all three k3s clusters, but in this demo, only cluster-1 is REQUIRED to run osm-edge. As the service-consumer is running on cluster-1. 
+
+# Step 5 : Enable osm on NS (service-consumer)
+
+Then we deploy the service-consumer onto cluster-1 and make it `managed` by osm-edge. The service-consumer is a `curl` running in pod.
+
+~~~bash
+root@caishu-test1:~# kubectl create namespace curl
+namespace/curl created
+root@caishu-test1:~# osm namespace add curl
+Namespace [curl] successfully added to mesh [osm]
+root@caishu-test1:~# kubectl apply -n curl -f https://raw.githubusercontent.com/cybwan/osm-edge-start-demo/main/demo/multi-cluster/curl.curl.yaml
+serviceaccount/curl created
+service/curl created
+deployment.apps/curl created
+root@caishu-test1:~# kubectl get pods -n curl
+NAME                    READY   STATUS    RESTARTS   AGE
+curl-5765c9666d-jskpm   2/2     Running   0          47s
+~~~
+
+We can see there are two containers running in the `curl` pod, one is `curl`, the other is pipy sidecar proxy injected by osm-edge.
