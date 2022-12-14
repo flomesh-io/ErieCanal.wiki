@@ -534,7 +534,8 @@ x-pipy-upstream-service-time: 3
 content-length: 24
 connection: keep-alive
 
-Hi, I am from Cluster3 !root@caishu-test1:~# kubectl exec "${curl_client}" -n curl -c curl -- curl -si http://pipy-ok.pipy:8080/
+Hi, I am from Cluster3 !
+root@caishu-test1:~# kubectl exec "${curl_client}" -n curl -c curl -- curl -si http://pipy-ok.pipy:8080/
 HTTP/1.1 200 OK
 server: pipy
 x-pipy-upstream-service-time: 2
