@@ -27,3 +27,18 @@ root@caishu-test3:~# curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable 
 Created symlink /etc/systemd/system/multi-user.target.wants/k3s.service → /etc/systemd/system/k3s.service.
 [INFO]  systemd: Starting k3s
 ~~~ 
+
+Check k3s status:
+~~~bash
+root@caishu-test3:~# kubectl get pods -A
+NAMESPACE     NAME                                      READY   STATUS    RESTARTS   AGE
+kube-system   local-path-provisioner-79f67d76f8-fpg8s   1/1     Running   0          23m
+kube-system   coredns-597584b69b-s66hk                  1/1     Running   0          23m
+kube-system   metrics-server-5c8978b444-t2drg           1/1     Running   0          23m
+root@caishu-test3:~# kubectl get nodes -A
+NAME           STATUS   ROLES                  AGE   VERSION
+caishu-test3   Ready    control-plane,master   24m   v1.25.4+k3s1
+~~~
+
+# Step 2 : Install ErieCanal to the 3 clusters
+
