@@ -43,7 +43,7 @@ NAME           STATUS   ROLES                  AGE   VERSION
 caishu-test3   Ready    control-plane,master   24m   v1.25.4+k3s1
 ~~~
 
-Pay attention here : we need to run these on all three Azure VMs.
+Pay attention here : we need to run this step on all three Azure VMs.
 
 # Step 2 : Install ErieCanal to the 3 clusters
 
