@@ -1,4 +1,4 @@
-Here is the steps on how to setup a 3 k3s clusters demo. It's the demo used for OSM community call on Dec 13. And here is the slides used on that community call : [OSM MCS Demo by ErieCanal Slides](https://docs.google.com/presentation/d/1LrhrtI4Avb5EOvlYeNH3CfwTzrZ2GOir/edit#slide=id.p6)
+Here is the steps on how to setup a 3 k3s clusters demo. It's the demo used for OSM community call on Dec 13. And here is the slides used on that community call : [OSM MCS Demo by ErieCanal (Slides)](https://docs.google.com/presentation/d/1LrhrtI4Avb5EOvlYeNH3CfwTzrZ2GOir/edit#slide=id.p6)
 
 # Step 1 : Prepare 3 k3s clusters
 
