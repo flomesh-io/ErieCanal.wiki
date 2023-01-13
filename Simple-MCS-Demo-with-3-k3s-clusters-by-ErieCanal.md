@@ -8,6 +8,7 @@ We use three Azure VMs, each runs a single node k3s. Here is how to install k3s 
 
 ~~~bash
 root@caishu-test3:~# umount /sys/fs/cgroup/cpu\,cpuacct 
+#In case need to use China mirror : curl -sfL https://rancher-mirror.rancher.cn/k3s/k3s-install.sh | INSTALL_K3S_MIRROR=cn INSTALL_K3S_EXEC="--disable traefik" sh -
 root@caishu-test3:~# curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable traefik" sh -s -
 [INFO]  Finding release for channel stable
 [INFO]  Using v1.25.4+k3s1 as release
@@ -27,6 +28,7 @@ root@caishu-test3:~# curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable 
 Created symlink /etc/systemd/system/multi-user.target.wants/k3s.service → /etc/systemd/system/k3s.service.
 [INFO]  systemd: Starting k3s
 ~~~ 
+
 
 As ErieCanal will install builtin ingress, so we do not install k3s default traefik ingress.
 
