@@ -6,5 +6,21 @@
 
 这个演示的步骤如下，其中有些步骤在[Simple MCS Demo](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal)和[Karmada标准演示的nginx服务](https://karmada.io/zh/docs/get-started/nginx-example)有具体的细节，这里就直接引用，不再重复记录了。对于这个演示感兴趣的小伙伴如果有任何问题，可以在Erie-Canal项目上开issue，或者在slack和微信群里和我们联系；也可以和Karmada社区联系。
 
+#1 部署3个k3s集群
 
+#2 在集群1中部署Karmada控制平面
+
+#3 在三个集群中部署Erie-Canal
+
+#4 在集群1中部署osm-edge
+
+#5 在集群1中部署curl服务
+
+#6 使用Karmada在集群2和集群3中部署nginx服务
+
+#7 在集群2和集群3中为Nginx服务创建ServiceExport
+
+#8 在curl所在集群（集群1）创建GlobalTrafficPolicy
+
+#9 访问curl，验证结果
 
