@@ -6,7 +6,24 @@
 
 这个演示的步骤如下，其中有些步骤在[Simple MCS Demo](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal)和[Karmada标准演示的nginx服务](https://karmada.io/zh/docs/get-started/nginx-example)有具体的细节，这里就直接引用，不再重复记录了。对于这个演示感兴趣的小伙伴如果有任何问题，可以在Erie-Canal项目上开issue，或者在slack和微信群里和我们联系；也可以和Karmada社区联系。
 
+** 所有演示的功能，我们也正在做到[TrafficGuru](https://github.com/flomesh-io/traffic-guru)控制台上，也就是说可以在浏览器里，通过控制台完成整个操作。TrafficGuru已经开源，目前我们正在完成很多细节。欢迎感兴趣的小伙伴可以关注我们。
+
 #1 部署3个k3s集群
+
+这个过程[细节在这里](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-1--prepare-3-k3s-clusters)，如下是可以直接拷贝运行的脚本（演示环境是一个最小化安装的最新版LTS的Debian）：
+
+~~~bash
+umount /sys/fs/cgroup/cpu\,cpuacct 
+curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable traefik" sh -s -
+~~~
+
+** 对于中国用户，可以用这个替代上边安装k3s的命令，使用k3s的中国代理会快很多。
+
+~~~bash
+curl -sfL https://rancher-mirror.rancher.cn/k3s/k3s-install.sh | INSTALL_K3S_MIRROR=cn INSTALL_K3S_EXEC="--disable traefik" sh -
+~~~
+
+这一步完成后，我们有了3个k3s集群，每个集群有1个节点。其中cluster1的ip是192.168.10.83；cluster2的ip是192.168.10.82；cluster3的ip是192.168.10.87。
 
 #2 在集群1中部署Karmada控制平面
 
