@@ -6,7 +6,7 @@
 
 这个演示的步骤如下，其中有些步骤在[Simple MCS Demo](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal)和[Karmada标准演示的nginx服务](https://karmada.io/zh/docs/get-started/nginx-example)有具体的细节，这里就直接引用，不再重复记录了。对于这个演示感兴趣的小伙伴如果有任何问题，可以在Erie-Canal项目上开issue，或者在slack和微信群里和我们联系；也可以和Karmada社区联系。
 
-** 所有演示的功能，我们也正在做到[TrafficGuru](https://github.com/flomesh-io/traffic-guru)控制台上，也就是说可以在浏览器里，通过控制台完成整个操作。TrafficGuru已经开源，目前我们正在完成很多细节。欢迎感兴趣的小伙伴可以关注我们。
+* 所有演示的功能，我们也正在做到[TrafficGuru](https://github.com/flomesh-io/traffic-guru)控制台上，也就是说可以在浏览器里，通过控制台完成整个操作。TrafficGuru已经开源，目前我们正在完成很多细节。欢迎感兴趣的小伙伴可以关注我们。
 
 #1 部署3个k3s集群
 
@@ -17,7 +17,7 @@ umount /sys/fs/cgroup/cpu\,cpuacct
 curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable traefik" sh -s -
 ~~~
 
-** 对于中国用户，可以用这个替代上边安装k3s的命令，使用k3s的中国代理会快很多。
+* 对于中国用户，可以用这个替代上边安装k3s的命令，使用k3s的中国代理会快很多。
 
 ~~~bash
 curl -sfL https://rancher-mirror.rancher.cn/k3s/k3s-install.sh | INSTALL_K3S_MIRROR=cn INSTALL_K3S_EXEC="--disable traefik" sh -
