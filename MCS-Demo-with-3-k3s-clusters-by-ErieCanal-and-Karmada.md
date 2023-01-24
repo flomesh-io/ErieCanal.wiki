@@ -8,7 +8,7 @@
 
 * 所有演示的功能，我们也正在做到[TrafficGuru](https://github.com/flomesh-io/traffic-guru)控制台上，也就是说可以在浏览器里，通过控制台完成整个操作。TrafficGuru已经开源，目前我们正在完成很多细节。欢迎感兴趣的小伙伴可以关注我们。
 
-#1 部署3个k3s集群
+# 1, 部署3个k3s集群
 
 这个过程[细节在这里](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-1--prepare-3-k3s-clusters)，如下是可以直接拷贝运行的脚本（演示环境是一个最小化安装的最新版LTS的Debian）：
 
@@ -25,7 +25,7 @@ curl -sfL https://rancher-mirror.rancher.cn/k3s/k3s-install.sh | INSTALL_K3S_MIR
 
 这一步完成后，我们有了3个k3s集群，每个集群有1个节点。其中cluster1的ip是192.168.10.83；cluster2的ip是192.168.10.82；cluster3的ip是192.168.10.87。
 
-#2 在集群1中部署Karmada控制平面
+# 2, 在集群1中部署Karmada控制平面
 
 Karmada的安装我参考了这两个文档：
 * [安装kubectl插件](https://karmada.io/zh/docs/installation/install-cli-tools/#%E5%AE%89%E8%A3%85-karmadactl)
@@ -132,7 +132,7 @@ default1   v1.25.5+k3s2   Push   True    37h
 default2   v1.25.5+k3s2   Push   True    37h
 ~~~
 
-#3 在三个集群中部署Erie-Canal
+# 3, 在三个集群中部署Erie-Canal
 
 这个过程可以直接参考和复制这个：
 
@@ -158,7 +158,7 @@ cluster3   default   default   default   192.168.10.87   80             True    
 * 我是在cluster1上操作注册的，因此cluster1就是erie-canal的控制平面
 * 这个注册操作的原理和karmada几乎是一样的：有一个叫做cluster的CRD; 注册就是新增这个CRD的实例。差别是karmada把这些信息存在自己的etcd里边；erie-canal直接用的k3s
 
-#4 在集群1中部署osm-edge
+# 4, 在集群1中部署osm-edge
 
 这一步可以参考这个，[部署osm-edge](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-4--install-osm-edge)，和[针对ns启用osm-edge](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-5--enable-osm-on-ns-service-consumer)。
 
@@ -170,7 +170,7 @@ cluster3   default   default   default   192.168.10.87   80             True    
 1. [基于istio服务网格的方案](https://karmada.io/zh/docs/userguide/service/working-with-istio-on-flat-network)。其工作原理和erie-canal的类似
 2. [基于submeriner的方案](https://karmada.io/zh/docs/userguide/network/working-with-submariner)。submeriner对容器网络有要求。相比之下，erie-canal的方案可以使用任何容器网络，普适性更好
 
-#5 在集群1中部署curl服务
+# 5, 在集群1中部署curl服务
 
 这个操作在[这里有提到](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-5--enable-osm-on-ns-service-consumer)：https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-5--enable-osm-on-ns-service-consumer
 
@@ -180,7 +180,7 @@ cluster3   default   default   default   192.168.10.87   80             True    
 kubectl apply -n curl -f https://raw.githubusercontent.com/cybwan/osm-edge-start-demo/main/demo/multi-cluster/curl.curl.yaml
 ~~~
 
-#6 使用Karmada在集群2和集群3中部署nginx服务
+# 6, 使用Karmada在集群2和集群3中部署nginx服务
 
 这一步我们参考了[karmada quickstart文档](https://karmada.io/zh/docs/get-started/nginx-example)。除了通过karmada创建nginx deployment，还通过karmada创建了nginx service。用到的命令如下(在cluster1上执行)：
 
@@ -307,9 +307,49 @@ nginx-svc     ClusterIP   10.43.94.88   <none>        80/TCP    22h
 
 通过karmada部署deployment和service，等效于[手动部署服务提供者](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-6--install-services-on-cluster-2-and-cluster-3)。
 
-#7 在集群2和集群3中为Nginx服务创建ServiceExport
+# 7, 在集群2和集群3中为Nginx服务创建ServiceExport
 
-#8 在curl所在集群（集群1）创建GlobalTrafficPolicy
+这一步我们[参考这个文档](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-7--export-service-on-cluster-2-and-cluster-3)。用的yaml是（注意需要在cluster2和cluster3上分别kubectl apply这两个配置）：
 
-#9 访问curl，验证结果
+~~~yaml
+apiVersion: flomesh.io/v1alpha1
+kind: ServiceExport
+metadata:
+  namespace: default
+  name: nginx-svc
+spec:
+  serviceAccountName: "*"
+  rules:
+    - portNumber: 80
+      path: "/"
+      pathType: Prefix
+~~~
+
+* 理论上应该可以通过karmada也可以下发这种自定义资源(CRD)的配置
+
+创建好了service export之后，可以同时检查erie-canal自动创建出来的service import资源，[参考这个文档](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-8--check-serviceimport)。
+
+# 8, 在curl所在集群（集群1）创建GlobalTrafficPolicy
+
+这一步[参考这个文档](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#step-9--create-gtpglobaltrafficpolicy-on-cluster-1)。其中用到的yaml如下(在cluster1上创建)：
+
+~~~yaml
+apiVersion: flomesh.io/v1alpha1
+kind: GlobalTrafficPolicy
+metadata:
+  namespace: default
+  name: nginx-svc
+spec:
+  lbType: ActiveActive
+~~~
+
+补充说明：
+* 这个流量策略是针对被osm-edge纳管的东西向outbound流量，也就是服务请求方发起的请求
+* erie-canal除了支持这个例子上的active-active策略，还支持failover策略。active-active策略可以简单的认为是基本的round robin的负载均衡。failover策略的功能通常应该搭配[karmada灾备方案](https://karmada.io/zh/docs/userguide/failover/failover-overview)。对于熟悉传统负载均衡的用户，failover策略近似于“F5 BigIP的GTM在k8s东西流量的应用”。事实上，erie-canal的failover策略模式，已经在商业用户的灾备体系中用于多地多中心多集群的自动流量切换。
+
+# 9, 访问curl，验证结果
+
+这一步可以[参考这个](https://github.com/flomesh-io/ErieCanal/wiki/Simple-MCS-Demo-with-3-k3s-clusters-by-ErieCanal#final-step--access-msc)，不过由于cluster2和cluster3上的nginx输出是一样的，不容易区分，因此我是通过观察nginx pod log的方式确认来自curl的流量被erie-canal的active-active策略负载均衡到了cluster2和cluster3的nginx上。
+
+
 
