@@ -17,6 +17,10 @@
 * Support for `Multi-cluster TCP` service discovery and routing
 * Support for `Gateway API`
 
+# 2023Q2 Short-term Roadmap
+
+* Implement MCS bridge with eBPF approach.
+
 # 2023 Long-term Roadmap
 
 * Build a complete Layer 7 routing-based `Multi-Cluster Service (MCS)`
