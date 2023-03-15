@@ -19,7 +19,7 @@
 
 # 2023Q2 Short-term Roadmap
 
-* Implement MCS bridge with eBPF approach.
+* Implement [MCS bridge](https://github.com/flomesh-io/ErieCanal/issues/71) with eBPF approach.
 
 # 2023 Long-term Roadmap
 
